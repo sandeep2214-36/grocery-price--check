@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GroceryPrice</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; background:#fff; }
+    header { display:flex; justify-content:space-between; align-items:center; padding:1rem; background:#f5f5f5; }
+    header h1 { color:#2e7d32; margin:0; }
+    .search-bar { flex:1; display:flex; justify-content:center; }
+    .search-bar input { width:60%; padding:0.5rem; border:1px solid #ccc; border-radius:5px 0 0 5px; }
+    .search-bar button { background:#2e7d32; color:#fff; border:none; padding:0.5rem 1rem; border-radius:0 5px 5px 0; cursor:pointer; }
+    .products { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:1rem; padding:1rem; }
+    .product-card { background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); padding:1rem; }
+    .product-card img { width:100%; border-radius:10px; }
+    .price { font-size:1.2rem; color:#2e7d32; font-weight:bold; }
+    .old-price { text-decoration:line-through; color:#888; margin-left:0.5rem; }
+    .discount { background:#ff5252; color:#fff; padding:0.2rem 0.5rem; border-radius:5px; font-size:0.8rem; }
+    .store { font-size:0.9rem; color:#555; }
+    button.view-btn { margin-top:0.5rem; width:100%; padding:0.5rem; background:#2e7d32; color:#fff; border:none; border-radius:5px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>GroceryPrice</h1>
+    <div class="search-bar">
+      <input id="searchInput" type="text" placeholder="Search groceries..."/>
+      <button onclick="searchProducts()">🔍</button>
+    </div>
+  </header>
+
+  <section class="products" id="products"></section>
+
+  <script>
+    async function searchProducts() {
+      const query = document.getElementById("searchInput").value;
+      const container = document.getElementById("products");
+      container.innerHTML = "<p>Loading...</p>";
+
+      try {
+        // Call backend API (Node.js/Express) which connects to Amazon/BigBasket etc.
+        const res = await fetch(`/api/search?query=${encodeURIComponent(query)}`);
+        const data = await res.json();
+
+        renderProducts(data.products);
+      } catch (err) {
+        container.innerHTML = "<p>Error fetching products</p>";
+        console.error(err);
+      }
+    }
+
+    function renderProducts(list) {
+      const container = document.getElementById("products");
+      container.innerHTML = "";
+      if (!list || list.length === 0) {
+        container.innerHTML = "<p>No products found</p>";
+        return;
+      }
+      list.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.name}"/>
+          <h3>${p.name}</h3>
+          <p>${p.brand} - ${p.size}</p>
+          <div>
+            <span class="price">₹${p.price}</span>
+            ${p.oldPrice ? `<span class="old-price">₹${p.oldPrice}</span>` : ""}
+          </div>
+          ${p.discount ? `<span class="discount">${p.discount}</span>` : ""}
+          <p class="store">Source: ${p.store}</p>
+          <small>Updated: ${p.updated}</small>
+          <button class="view-btn" onclick="window.open('${p.url}')">View Product</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>
